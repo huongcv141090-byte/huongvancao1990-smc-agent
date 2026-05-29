@@ -1,25 +1,27 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Tao file Excel theo doi XUAT - NHAP - TON kho hoa chat/vat tu theo tung
-Lot.No va Han su dung (HSD), phuc vu san xuat. Xuat kho theo FEFO
-(het han truoc - xuat truoc) theo Lot.No.
+Tạo file Excel theo dõi XUẤT - NHẬP - TỒN kho hóa chất/vật tư theo từng
+Lot.No và Hạn sử dụng (HSD), phục vụ sản xuất. Xuất kho theo FEFO
+(hết hạn trước - xuất trước) theo Lot.No.
 
-Sandbox khong cai duoc openpyxl/xlsxwriter va khong co mang, nen file .xlsx
-duoc ghi truc tiep o dinh dang OOXML (SpreadsheetML) chi bang thu vien chuan
-(zipfile + XML). File mo duoc tren Excel 2016+ va LibreOffice Calc.
+Sandbox không cài được openpyxl/xlsxwriter và không có mạng, nên file .xlsx
+được ghi trực tiếp ở định dạng OOXML (SpreadsheetML) chỉ bằng thư viện chuẩn
+(zipfile + XML). File mở được trên Excel 2016+ và LibreOffice Calc.
 
-Cau truc cac sheet:
-  00_HuongDan         - Huong dan + ky bao cao (Tu ngay / Den ngay) + chu giai
-  01_DanhMucVatTu     - Danh muc vat tu (ma, ten, DVT, dinh muc, ton hien tai)
-  02_NhapKho          - Phieu nhap kho theo Lot + HSD + NSX
-  03_XuatKho          - Phieu xuat kho / san xuat theo Lot (theo mau PXK)
-  04_TonKho_Lot       - Ton kho chi tiet theo Lot.No + HSD + trang thai HSD
-  05_BaoCao_XNT_Lot   - Bao cao Nhap-Xuat-Ton theo Lot trong ky
-  06_BaoCao_XNT_VT    - Bao cao Nhap-Xuat-Ton theo vat tu trong ky
-  07_XuatFEFO         - Goi y xuat kho theo HSD + Lot.No (FEFO) + phan bo SL
-  08_Dashboard        - Canh bao: sap/het han, ton am, duoi dinh muc
-  09_DanhMuc          - Danh sach chon (DVT, nhom, kho, ly do)
+Toàn bộ nội dung hiển thị bằng tiếng Việt có dấu (UTF-8).
+
+Cấu trúc các sheet:
+  00_HuongDan         - Hướng dẫn + kỳ báo cáo (Từ ngày / Đến ngày) + chú giải
+  01_DanhMucVatTu     - Danh mục vật tư (mã, tên, ĐVT, định mức, tồn hiện tại)
+  02_NhapKho          - Phiếu nhập kho theo Lot + HSD + NSX
+  03_XuatKho          - Phiếu xuất kho / sản xuất theo Lot (theo mẫu PXK)
+  04_TonKho_Lot       - Tồn kho chi tiết theo Lot.No + HSD + trạng thái HSD
+  05_BaoCao_XNT_Lot   - Báo cáo Nhập-Xuất-Tồn theo Lot trong kỳ
+  06_BaoCao_XNT_VT    - Báo cáo Nhập-Xuất-Tồn theo vật tư trong kỳ
+  07_XuatFEFO         - Gợi ý xuất kho theo HSD + Lot.No (FEFO) + phân bổ SL
+  08_Dashboard        - Cảnh báo: sắp/hết hạn, tồn âm, dưới định mức
+  09_DanhMuc          - Danh sách chọn (ĐVT, nhóm, kho, lý do)
 """
 
 import datetime
@@ -74,21 +76,21 @@ def cell_xml(ref, c):
 # ---------------------------------------------------------------------------
 S_DEFAULT = 0
 S_TITLE = 1
-S_HDR = 2        # header (dark blue)
-S_HDR_KEY = 3    # header for computed/key cols (green)
-S_DATA = 4       # data with border
-S_INPUT = 5      # input (yellow)
-S_DATE_IN = 6    # date input (yellow)
-S_DATE = 7       # date computed
-S_NOTE = 8       # italic note
-S_SUBTITLE = 9   # subtitle band
-S_LABEL = 10     # bold label gray
-S_NUM_IN = 11    # number input (yellow, #,##0.00)
-S_NUM = 12       # number computed (#,##0.00)
-S_INT = 13       # integer centered
-S_WARN = 14      # red bold text
-S_KPI_LBL = 15   # kpi label
-S_KPI_VAL = 16   # kpi numeric value
+S_HDR = 2        # header (xanh đậm)
+S_HDR_KEY = 3    # header cột tính/khóa (xanh lá)
+S_DATA = 4       # data có viền
+S_INPUT = 5      # ô nhập (vàng)
+S_DATE_IN = 6    # ô nhập ngày (vàng)
+S_DATE = 7       # ngày tính toán
+S_NOTE = 8       # ghi chú nghiêng
+S_SUBTITLE = 9   # dải tiêu đề phụ
+S_LABEL = 10     # nhãn đậm xám
+S_NUM_IN = 11    # số nhập (vàng, #,##0.00)
+S_NUM = 12       # số tính toán (#,##0.00)
+S_INT = 13       # số nguyên căn giữa
+S_WARN = 14      # chữ đỏ đậm
+S_KPI_LBL = 15   # nhãn KPI
+S_KPI_VAL = 16   # giá trị KPI
 
 
 def styles_xml():
@@ -171,7 +173,7 @@ def styles_xml():
 # ---------------------------------------------------------------------------
 class Sheet:
     def __init__(self, name):
-        self.name = name          # sheet name == reference name in formulas
+        self.name = name          # tên sheet == tên tham chiếu trong công thức
         self.rows = {}
         self.cols = []
         self.merges = []
@@ -240,65 +242,77 @@ def headers(sheet, hs, row=3):
 
 
 # ---------------------------------------------------------------------------
+# Nhãn trạng thái (dùng chung trong công thức và tiêu chí Dashboard - phải khớp)
+# ---------------------------------------------------------------------------
+ST_HET_HAN = "Đã hết hạn"
+ST_SAP_HET = "Sắp hết hạn (<=30N)"
+ST_CANH_BAO = "Cảnh báo (<=90N)"
+ST_CON_HAN = "Còn hạn"
+ST_TON_AM = "TỒN ÂM - kiểm tra lại"
+ST_CON_TON_HET_HAN = "Còn tồn nhưng đã hết hạn"
+ST_DUOI_DM = "Dưới định mức"
+
+
+# ---------------------------------------------------------------------------
 # Row counts
 # ---------------------------------------------------------------------------
-DM_N = 200      # danh muc vat tu rows
-NK_N = 200      # nhap kho rows
-XK_N = 300      # xuat kho rows
+DM_N = 200      # danh mục vật tư
+NK_N = 200      # nhập kho
+XK_N = 300      # xuất kho
 
 DM1, DM2 = 4, 3 + DM_N
 NK1, NK2 = 4, 3 + NK_N
 XK1, XK2 = 4, 3 + XK_N
 
-# sheet/period references used in formulas
+# tham chiếu kỳ báo cáo
 PFROM = "'00_HuongDan'!$B$5"
 PTO = "'00_HuongDan'!$B$6"
 MATLIST = f"'01_DanhMucVatTu'!$A${DM1}:$A${DM2}"
 
 
 # ---------------------------------------------------------------------------
-# Demo data (tu mau PXK YXK25120325)
+# Dữ liệu mẫu (từ mẫu PXK YXK25120325)
 # ---------------------------------------------------------------------------
-# (ma, ten, dvt, quy_cach, nhom, ncc, ton_min)
+# (mã, tên, ĐVT, quy cách, nhóm, NCC, tồn tối thiểu)
 DEMO_MAT = [
-    ("CAS000000001", "Cao su [SSBR 1205]", "KG", "Bao 25kg", "Cao su", "NCC A", 100),
-    ("CAD000000003", "Chat don [Silica CA185G]", "KG", "Bao 20kg", "Chat don", "NCC B", 200),
-    ("CAX000000002", "Chat tro xuc tien va lam mem [UF440]", "KG", "Thung 50kg", "Chat tro", "NCC B", 50),
-    ("CTX000000009", "Chat xuc tien B75 NS", "KG", "Bao 25kg", "Chat xuc tien", "NCC C", 30),
-    ("CAD000000001", "Chat don [Bot nhe CaCO3]", "KG", "Bao 25kg", "Chat don", "NCC B", 300),
-    ("CBM000000001", "Mau [Den 713]", "KG", "Thung 20kg", "Mau", "NCC D", 20),
-    ("DAU000000010", "Dau TCM LIQUID 1500", "KG", "Phi 180kg", "Dau", "NCC E", 50),
-    ("LMC000000014", "Chat don bot talc VL-1500B", "KG", "Bao 25kg", "Chat don", "NCC B", 100),
+    ("CAS000000001", "Cao su [SSBR 1205]", "KG", "Bao 25kg", "Cao su", "Nhà cung cấp A", 100),
+    ("CAD000000003", "Chất độn [Silica CA185G]", "KG", "Bao 20kg", "Chất độn", "Nhà cung cấp B", 200),
+    ("CAX000000002", "Chất trợ xúc tiến và làm mềm [UF440]", "KG", "Thùng 50kg", "Chất trợ", "Nhà cung cấp B", 50),
+    ("CTX000000009", "Chất xúc tiến B75 NS", "KG", "Bao 25kg", "Chất xúc tiến", "Nhà cung cấp C", 30),
+    ("CAD000000001", "Chất độn [Bột nhẹ CaCO3]", "KG", "Bao 25kg", "Chất độn", "Nhà cung cấp B", 300),
+    ("CBM000000001", "Màu [Đen 713]", "KG", "Thùng 20kg", "Màu", "Nhà cung cấp D", 20),
+    ("DAU000000010", "Dầu TCM LIQUID 1500", "KG", "Phi 180kg", "Dầu", "Nhà cung cấp E", 50),
+    ("LMC000000014", "Chất độn bột talc VL-1500B", "KG", "Bao 25kg", "Chất độn", "Nhà cung cấp B", 100),
 ]
-# nhap: (ma, lot, ngay_nhap(y,m,d), nsx(y,m,d), hsd(y,m,d), so_luong, ncc, so_lo_ncc, vi_tri)
+# nhập: (mã, lot, ngày_nhập(y,m,d), nsx, hsd, số_lượng, ncc, số_lô_ncc, vị_trí)
 DEMO_NHAP = [
-    ("CAS000000001", "2606195100-015-E", (2025, 11, 5), (2025, 6, 1), (2027, 6, 1), 500, "NCC A", "PO-A-001", "A1-01"),
-    ("CAD000000003", "20251027", (2025, 11, 10), (2025, 10, 27), (2026, 1, 15), 600, "NCC B", "PO-B-010", "B2-03"),
-    ("CAX000000002", "L32949", (2025, 11, 12), (2025, 9, 1), (2026, 9, 1), 200, "NCC B", "PO-B-011", "B1-02"),
-    ("CTX000000009", "20251017/01-07", (2025, 11, 15), (2025, 10, 17), (2026, 4, 17), 120, "NCC C", "PO-C-005", "C3-01"),
-    ("CAD000000001", "2150501018-0010", (2025, 11, 18), (2025, 5, 1), (2027, 5, 1), 800, "NCC B", "PO-B-012", "B2-05"),
-    ("CBM000000001", "2512020", (2025, 12, 1), (2025, 12, 2), (2026, 6, 1), 60, "NCC D", "PO-D-020", "D1-01"),
-    ("DAU000000010", "25225", (2025, 12, 2), (2025, 11, 1), (2026, 11, 1), 360, "NCC E", "PO-E-008", "E1-02"),
-    ("LMC000000014", "3320500606-1432", (2025, 12, 3), (2025, 8, 1), (2026, 2, 1), 300, "NCC B", "PO-B-013", "B3-04"),
-    # lot thu 2 cua cung 1 vat tu (HSD khac) de minh hoa FEFO
-    ("CAD000000003", "20251215", (2025, 12, 16), (2025, 12, 15), (2026, 3, 15), 400, "NCC B", "PO-B-014", "B2-04"),
+    ("CAS000000001", "2606195100-015-E", (2025, 11, 5), (2025, 6, 1), (2027, 6, 1), 500, "Nhà cung cấp A", "PO-A-001", "A1-01"),
+    ("CAD000000003", "20251027", (2025, 11, 10), (2025, 10, 27), (2026, 1, 15), 600, "Nhà cung cấp B", "PO-B-010", "B2-03"),
+    ("CAX000000002", "L32949", (2025, 11, 12), (2025, 9, 1), (2026, 9, 1), 200, "Nhà cung cấp B", "PO-B-011", "B1-02"),
+    ("CTX000000009", "20251017/01-07", (2025, 11, 15), (2025, 10, 17), (2026, 4, 17), 120, "Nhà cung cấp C", "PO-C-005", "C3-01"),
+    ("CAD000000001", "2150501018-0010", (2025, 11, 18), (2025, 5, 1), (2027, 5, 1), 800, "Nhà cung cấp B", "PO-B-012", "B2-05"),
+    ("CBM000000001", "2512020", (2025, 12, 1), (2025, 12, 2), (2026, 6, 1), 60, "Nhà cung cấp D", "PO-D-020", "D1-01"),
+    ("DAU000000010", "25225", (2025, 12, 2), (2025, 11, 1), (2026, 11, 1), 360, "Nhà cung cấp E", "PO-E-008", "E1-02"),
+    ("LMC000000014", "3320500606-1432", (2025, 12, 3), (2025, 8, 1), (2026, 2, 1), 300, "Nhà cung cấp B", "PO-B-013", "B3-04"),
+    # lô thứ 2 của cùng vật tư (HSD khác) để minh họa FEFO
+    ("CAD000000003", "20251215", (2025, 12, 16), (2025, 12, 15), (2026, 3, 15), 400, "Nhà cung cấp B", "PO-B-014", "B2-04"),
 ]
-# xuat: (ngay(y,m,d), so_phieu, bp_nhan, ly_do, kho, ma, lot, so_luong, don_hang, mau, lenh_sx, nguoi)
+# xuất: (ngày, số_phiếu, bp_nhận, lý_do, kho, mã, lot, số_lượng, đơn_hàng, mã_màu, lệnh_sx, người)
 DEMO_XUAT = [
-    ((2025, 12, 19), "YXK25120325", "Phong hoa chat", "Trien khai san xuat", "Kho phu lieu",
-     "CAS000000001", "2606195100-015-E", 28.05, "TUVI'S_RB09", "FLEXOSLIP", "LSX-1219", "Nguyen Van A"),
-    ((2025, 12, 19), "YXK25120325", "Phong hoa chat", "Trien khai san xuat", "Kho phu lieu",
-     "CAD000000003", "20251027", 197.14, "TUVI'S_RB09", "FLEXOSLIP", "LSX-1219", "Nguyen Van A"),
-    ((2025, 12, 19), "YXK25120325", "Phong hoa chat", "Trien khai san xuat", "Kho phu lieu",
-     "CAX000000002", "L32949", 5.05, "TUVI'S_RB09", "FLEXOSLIP", "LSX-1219", "Nguyen Van A"),
-    ((2025, 12, 19), "YXK25120325", "Phong hoa chat", "Trien khai san xuat", "Kho phu lieu",
-     "CTX000000009", "20251017/01-07", 1.25, "TUVI'S_RB09", "FLEXOSLIP", "LSX-1219", "Nguyen Van A"),
-    ((2025, 12, 19), "YXK25120325", "Phong hoa chat", "Trien khai san xuat", "Kho phu lieu",
-     "CAD000000001", "2150501018-0010", 44.20, "TUVI'S_RB04", "Rainis", "LSX-1219", "Nguyen Van A"),
-    ((2025, 12, 20), "YXK25122001", "Phong hoa chat", "Cap cho san xuat", "Kho phu lieu",
-     "CBM000000001", "2512020", 8.56, "TUVI'S_RB04", "Rainis", "LSX-1220", "Nguyen Van A"),
-    ((2025, 12, 20), "YXK25122001", "Phong hoa chat", "Cap cho san xuat", "Kho phu lieu",
-     "LMC000000014", "3320500606-1432", 114.94, "TUVI'S_RB04", "Rainis", "LSX-1220", "Nguyen Van A"),
+    ((2025, 12, 19), "YXK25120325", "Phòng hóa chất", "Triển khai sản xuất", "Kho phụ liệu",
+     "CAS000000001", "2606195100-015-E", 28.05, "TUVI'S_RB09", "FLEXOSLIP", "LSX-1219", "Nguyễn Văn A"),
+    ((2025, 12, 19), "YXK25120325", "Phòng hóa chất", "Triển khai sản xuất", "Kho phụ liệu",
+     "CAD000000003", "20251027", 197.14, "TUVI'S_RB09", "FLEXOSLIP", "LSX-1219", "Nguyễn Văn A"),
+    ((2025, 12, 19), "YXK25120325", "Phòng hóa chất", "Triển khai sản xuất", "Kho phụ liệu",
+     "CAX000000002", "L32949", 5.05, "TUVI'S_RB09", "FLEXOSLIP", "LSX-1219", "Nguyễn Văn A"),
+    ((2025, 12, 19), "YXK25120325", "Phòng hóa chất", "Triển khai sản xuất", "Kho phụ liệu",
+     "CTX000000009", "20251017/01-07", 1.25, "TUVI'S_RB09", "FLEXOSLIP", "LSX-1219", "Nguyễn Văn A"),
+    ((2025, 12, 19), "YXK25120325", "Phòng hóa chất", "Triển khai sản xuất", "Kho phụ liệu",
+     "CAD000000001", "2150501018-0010", 44.20, "TUVI'S_RB04", "Rainis", "LSX-1219", "Nguyễn Văn A"),
+    ((2025, 12, 20), "YXK25122001", "Phòng hóa chất", "Cấp cho sản xuất", "Kho phụ liệu",
+     "CBM000000001", "2512020", 8.56, "TUVI'S_RB04", "Rainis", "LSX-1220", "Nguyễn Văn A"),
+    ((2025, 12, 20), "YXK25122001", "Phòng hóa chất", "Cấp cho sản xuất", "Kho phụ liệu",
+     "LMC000000014", "3320500606-1432", 114.94, "TUVI'S_RB04", "Rainis", "LSX-1220", "Nguyễn Văn A"),
 ]
 
 
@@ -307,19 +321,17 @@ DEMO_XUAT = [
 # ---------------------------------------------------------------------------
 
 def build():
-    sheets = []
-
-    # === 09_DanhMuc (lists) ===
+    # === 09_DanhMuc (danh sách chọn) ===
     dl = Sheet("09_DanhMuc")
     lists = [
-        ("DonViTinh", ["KG", "L", "M", "M2", "PCS", "Cai", "Bao", "Thung", "Phi", "Can"]),
-        ("NhomVatTu", ["Cao su", "Chat don", "Chat tro", "Chat xuc tien", "Chat phong lao",
-                        "Mau", "Dau", "Hoa chat", "Phu gia", "Khac"]),
-        ("Kho", ["Kho phu lieu", "Kho hoa chat", "Kho nguyen lieu", "Kho thanh pham"]),
-        ("LyDoXuat", ["Trien khai san xuat", "Cap cho san xuat", "Xuat tra NCC",
-                       "Xuat huy/het han", "Xuat mau/thu nghiem", "Dieu chuyen kho"]),
+        ("Đơn vị tính", ["KG", "Lít", "Mét", "M2", "Cái", "Bao", "Thùng", "Phi", "Can", "Cuộn"]),
+        ("Nhóm vật tư", ["Cao su", "Chất độn", "Chất trợ", "Chất xúc tiến", "Chất phòng lão",
+                          "Màu", "Dầu", "Hóa chất", "Phụ gia", "Khác"]),
+        ("Kho", ["Kho phụ liệu", "Kho hóa chất", "Kho nguyên liệu", "Kho thành phẩm"]),
+        ("Lý do xuất", ["Triển khai sản xuất", "Cấp cho sản xuất", "Xuất trả nhà cung cấp",
+                         "Xuất hủy / hết hạn", "Xuất mẫu / thử nghiệm", "Điều chuyển kho"]),
     ]
-    dl.set(1, 1, C(S_TITLE, "Danh sach chon (khong xoa)"))
+    dl.set(1, 1, C(S_TITLE, "Danh sách chọn (không xóa)"))
     dl.merges.append(f"A1:{col_letter(len(lists))}1")
     refs = {}
     for ci, (name, vals) in enumerate(lists, start=1):
@@ -328,47 +340,44 @@ def build():
             dl.set(ri, ci, C(S_DATA, v))
         col = col_letter(ci)
         refs[name] = f"'09_DanhMuc'!${col}$3:${col}${2 + len(vals)}"
-        dl.cols.append((ci, ci, 22))
+        dl.cols.append((ci, ci, 24))
 
     # === 00_HuongDan ===
     hd = Sheet("00_HuongDan")
-    hd.cols = [(1, 1, 26), (2, 2, 30), (3, 3, 70)]
-    title(hd, "SO THEO DOI XUAT - NHAP - TON KHO THEO LOT.NO & HAN SU DUNG",
-          "Theo doi xuyen suot: Nhap kho -> Xuat kho/San xuat -> Ton kho. Bao cao N-X-T chi tiet theo Lot va HSD. Xuat theo FEFO.", 3)
-    hd.set(4, 1, C(S_SUBTITLE, "KY BAO CAO"))
+    hd.cols = [(1, 1, 26), (2, 2, 30), (3, 3, 78)]
+    title(hd, "SỔ THEO DÕI XUẤT - NHẬP - TỒN KHO THEO LOT.NO & HẠN SỬ DỤNG",
+          "Theo dõi xuyên suốt: Nhập kho → Xuất kho/Sản xuất → Tồn kho. Báo cáo Nhập-Xuất-Tồn chi tiết theo Lot và HSD. Xuất theo FEFO.", 3)
+    hd.set(4, 1, C(S_SUBTITLE, "KỲ BÁO CÁO"))
     hd.merges.append("A4:C4")
-    hd.set(5, 1, C(S_LABEL, "Tu ngay"))
+    hd.set(5, 1, C(S_LABEL, "Từ ngày"))
     hd.set(5, 2, C(S_DATE_IN, number=to_serial(2025, 12, 1)))
-    hd.set(6, 1, C(S_LABEL, "Den ngay"))
+    hd.set(6, 1, C(S_LABEL, "Đến ngày"))
     hd.set(6, 2, C(S_DATE_IN, number=to_serial(2025, 12, 31)))
-    hd.set(5, 3, C(S_NOTE, "Dung cho cac bao cao 05 & 06 (Ton dau ky / Nhap ky / Xuat ky / Ton cuoi ky)."))
+    hd.set(5, 3, C(S_NOTE, "Dùng cho các báo cáo 05 & 06 (Tồn đầu kỳ / Nhập trong kỳ / Xuất trong kỳ / Tồn cuối kỳ)."))
 
     guide = [
-        ("HUONG DAN NHANH", S_SUBTITLE),
-        ("1. Khai bao vat tu o sheet 01_DanhMucVatTu (Ma vat tu la duy nhat - dung lam khoa).", S_NOTE),
-        ("2. Moi lan nhap hang ghi 1 dong o 02_NhapKho: chon Ma vat tu, nhap Lot.No, HSD, NSX, so luong.", S_NOTE),
-        ("   -> Ten vat tu, DVT, Khoa Lo tu dong dien. 'Dong dau cua Lo' danh dau lan dau xuat hien cua Lot.", S_NOTE),
-        ("3. Moi lan xuat kho/cap san xuat ghi 1 dong o 03_XuatKho theo dung Lot.No da nhap.", S_NOTE),
-        ("4. 04_TonKho_Lot tu tinh Ton theo tung Lot + HSD + trang thai (Con han / Canh bao / Sap het han / Da het han).", S_NOTE),
-        ("5. 05 & 06 la bao cao Nhap-Xuat-Ton theo ky (dat Tu ngay/Den ngay o tren).", S_NOTE),
-        ("6. 07_XuatFEFO: chon Ma vat tu + so luong can xuat -> he thong goi y lay tu Lot nao truoc (HSD som nhat).", S_NOTE),
-        ("7. 08_Dashboard: tong hop canh bao het han, ton am, ton duoi dinh muc.", S_NOTE),
+        ("HƯỚNG DẪN NHANH", S_SUBTITLE),
+        ("1. Khai báo vật tư ở sheet 01_DanhMucVatTu (Mã vật tư là duy nhất - dùng làm khóa).", S_NOTE),
+        ("2. Mỗi lần nhập hàng ghi 1 dòng ở 02_NhapKho: chọn Mã vật tư, nhập Lot.No, HSD, NSX, số lượng.", S_NOTE),
+        ("    → Tên vật tư, ĐVT, Khóa Lô tự động điền. 'Dòng đầu của Lô' đánh dấu lần đầu xuất hiện của Lot.", S_NOTE),
+        ("3. Mỗi lần xuất kho / cấp sản xuất ghi 1 dòng ở 03_XuatKho theo đúng Lot.No đã nhập.", S_NOTE),
+        ("4. 04_TonKho_Lot tự tính Tồn theo từng Lô + HSD + trạng thái (Còn hạn / Cảnh báo / Sắp hết hạn / Đã hết hạn).", S_NOTE),
+        ("5. 05 & 06 là báo cáo Nhập-Xuất-Tồn theo kỳ (đặt Từ ngày / Đến ngày ở trên).", S_NOTE),
+        ("6. 07_XuatFEFO: chọn Mã vật tư + số lượng cần xuất → hệ thống gợi ý lấy từ Lô nào trước (HSD sớm nhất).", S_NOTE),
+        ("7. 08_Dashboard: tổng hợp cảnh báo hết hạn, tồn âm, tồn dưới định mức.", S_NOTE),
         ("", S_NOTE),
-        ("CHU GIAI MAU:", S_SUBTITLE),
+        ("CHÚ GIẢI MÀU:", S_SUBTITLE),
     ]
     r = 8
     for txt, st in guide:
         hd.set(r, 1, C(st, txt))
-        if st == S_SUBTITLE:
-            hd.merges.append(f"A{r}:C{r}")
-        else:
-            hd.merges.append(f"A{r}:C{r}")
+        hd.merges.append(f"A{r}:C{r}")
         r += 1
-    for st, txt in [(S_INPUT, "O nhap lieu (mau vang) - nguoi dung dien"),
-                    (S_DATA, "O ket qua tu dong (cong thuc) - khong sua"),
-                    (S_HDR, "Tieu de cot bat buoc"),
-                    (S_HDR_KEY, "Tieu de cot khoa / tu dong")]:
-        hd.set(r, 1, C(st, "Mau"))
+    for st, txt in [(S_INPUT, "Ô nhập liệu (màu vàng) - người dùng điền"),
+                    (S_DATA, "Ô kết quả tự động (công thức) - không sửa"),
+                    (S_HDR, "Tiêu đề cột bắt buộc"),
+                    (S_HDR_KEY, "Tiêu đề cột khóa / tự động")]:
+        hd.set(r, 1, C(st, "Mẫu"))
         hd.set(r, 2, C(S_NOTE, txt))
         hd.merges.append(f"B{r}:C{r}")
         r += 1
@@ -376,32 +385,31 @@ def build():
     # === 01_DanhMucVatTu ===
     dm = Sheet("01_DanhMucVatTu")
     dm_cols = [
-        ("Ma vat tu", S_HDR_KEY, None, S_INPUT),
-        ("Ten vat tu", S_HDR, None, S_INPUT),
-        ("DVT", S_HDR, "DonViTinh", S_INPUT),
-        ("Quy cach", S_HDR, None, S_INPUT),
-        ("Nhom vat tu", S_HDR, "NhomVatTu", S_INPUT),
-        ("Nha cung cap", S_HDR, None, S_INPUT),
-        ("Ton toi thieu (dinh muc)", S_HDR, None, S_NUM_IN),
-        ("Ton hien tai (tu dong)", S_HDR_KEY, None, None),
-        ("Trang thai ton (tu dong)", S_HDR_KEY, None, None),
-        ("Ghi chu", S_HDR, None, S_INPUT),
+        ("Mã vật tư", S_HDR_KEY, None, S_INPUT),
+        ("Tên vật tư", S_HDR, None, S_INPUT),
+        ("ĐVT", S_HDR, "Đơn vị tính", S_INPUT),
+        ("Quy cách", S_HDR, None, S_INPUT),
+        ("Nhóm vật tư", S_HDR, "Nhóm vật tư", S_INPUT),
+        ("Nhà cung cấp", S_HDR, None, S_INPUT),
+        ("Tồn tối thiểu (định mức)", S_HDR, None, S_NUM_IN),
+        ("Tồn hiện tại (tự động)", S_HDR_KEY, None, None),
+        ("Trạng thái tồn (tự động)", S_HDR_KEY, None, None),
+        ("Ghi chú", S_HDR, None, S_INPUT),
     ]
-    title(dm, "01. DANH MUC VAT TU / HOA CHAT", "Khai bao 1 lan. Ma vat tu duy nhat. Ton hien tai = tong ton cac Lot.", len(dm_cols))
+    title(dm, "01. DANH MỤC VẬT TƯ / HÓA CHẤT", "Khai báo 1 lần. Mã vật tư duy nhất. Tồn hiện tại = tổng tồn các Lô.", len(dm_cols))
     headers(dm, [(t, s) for (t, s, _, _) in dm_cols])
     for ci, (_, _, vlist, instyle) in enumerate(dm_cols, start=1):
-        dm.cols.append((ci, ci, 16 if ci not in (2,) else 36))
+        dm.cols.append((ci, ci, 16 if ci != 2 else 40))
         for r in range(DM1, DM2 + 1):
-            if ci == 8:  # ton hien tai
+            if ci == 8:  # tồn hiện tại
                 dm.set(r, ci, C(S_NUM, formula=f"IF($A{r}=\"\",\"\",SUMIF('04_TonKho_Lot'!$A:$A,$A{r},'04_TonKho_Lot'!$J:$J))"))
-            elif ci == 9:  # trang thai ton
-                dm.set(r, ci, C(S_DATA, formula=f"IF($A{r}=\"\",\"\",IF(AND($G{r}<>\"\",$H{r}<$G{r}),\"Duoi dinh muc\",\"OK\"))"))
+            elif ci == 9:  # trạng thái tồn
+                dm.set(r, ci, C(S_DATA, formula=f"IF($A{r}=\"\",\"\",IF(AND($G{r}<>\"\",$H{r}<$G{r}),\"{ST_DUOI_DM}\",\"OK\"))"))
             else:
                 dm.set(r, ci, C(instyle, None))
         if vlist:
             col = col_letter(ci)
             dm.validations.append((f"{col}{DM1}:{col}{DM2}", refs[vlist]))
-    # demo
     for i, (ma, ten, dvt, qc, nhom, ncc, tmin) in enumerate(DEMO_MAT):
         r = DM1 + i
         dm.set(r, 1, C(S_INPUT, ma)); dm.set(r, 2, C(S_INPUT, ten)); dm.set(r, 3, C(S_INPUT, dvt))
@@ -413,25 +421,25 @@ def build():
     # === 02_NhapKho ===
     nk = Sheet("02_NhapKho")
     nk_cols = [
-        ("Ngay nhap", S_HDR, None, S_DATE_IN),
-        ("So phieu nhap", S_HDR, None, S_INPUT),
-        ("Ma vat tu", S_HDR, "MAT", S_INPUT),
-        ("Ten vat tu (tu dong)", S_HDR_KEY, None, None),
-        ("DVT (tu dong)", S_HDR_KEY, None, None),
+        ("Ngày nhập", S_HDR, None, S_DATE_IN),
+        ("Số phiếu nhập", S_HDR, None, S_INPUT),
+        ("Mã vật tư", S_HDR, "MAT", S_INPUT),
+        ("Tên vật tư (tự động)", S_HDR_KEY, None, None),
+        ("ĐVT (tự động)", S_HDR_KEY, None, None),
         ("Lot.No", S_HDR, None, S_INPUT),
         ("NSX", S_HDR, None, S_DATE_IN),
         ("HSD", S_HDR, None, S_DATE_IN),
-        ("So luong nhap", S_HDR, None, S_NUM_IN),
-        ("Nha cung cap", S_HDR, None, S_INPUT),
-        ("So lo NCC / Chung tu", S_HDR, None, S_INPUT),
-        ("Vi tri kho", S_HDR, None, S_INPUT),
-        ("Khoa Lo (tu dong)", S_HDR_KEY, None, None),
-        ("Dong dau cua Lo (tu dong)", S_HDR_KEY, None, None),
+        ("Số lượng nhập", S_HDR, None, S_NUM_IN),
+        ("Nhà cung cấp", S_HDR, None, S_INPUT),
+        ("Số lô NCC / Chứng từ", S_HDR, None, S_INPUT),
+        ("Vị trí kho", S_HDR, None, S_INPUT),
+        ("Khóa Lô (tự động)", S_HDR_KEY, None, None),
+        ("Dòng đầu của Lô (tự động)", S_HDR_KEY, None, None),
     ]
-    title(nk, "02. PHIEU NHAP KHO (theo Lot.No + HSD)", "Moi dong = 1 lan nhap 1 Lot. Khoa Lo = Ma vat tu + Lot.No.", len(nk_cols))
+    title(nk, "02. PHIẾU NHẬP KHO (theo Lot.No + HSD)", "Mỗi dòng = 1 lần nhập 1 Lô. Khóa Lô = Mã vật tư + Lot.No.", len(nk_cols))
     headers(nk, [(t, s) for (t, s, _, _) in nk_cols])
     for ci, (_, _, vlist, instyle) in enumerate(nk_cols, start=1):
-        nk.cols.append((ci, ci, 18 if ci != 4 else 34))
+        nk.cols.append((ci, ci, 18 if ci != 4 else 36))
         for r in range(NK1, NK2 + 1):
             if ci == 4:
                 nk.set(r, ci, C(S_DATA, formula=f"IFERROR(VLOOKUP($C{r},'01_DanhMucVatTu'!$A:$B,2,FALSE),\"\")"))
@@ -461,26 +469,26 @@ def build():
     # === 03_XuatKho ===
     xk = Sheet("03_XuatKho")
     xk_cols = [
-        ("Ngay xuat", S_HDR, None, S_DATE_IN),
-        ("So phieu (YXK)", S_HDR, None, S_INPUT),
-        ("Bo phan nhan", S_HDR, None, S_INPUT),
-        ("Ly do / Dien giai", S_HDR, "LyDoXuat", S_INPUT),
-        ("Kho xuat", S_HDR, "Kho", S_INPUT),
-        ("Ma vat tu", S_HDR, "MAT", S_INPUT),
-        ("Ten vat tu (tu dong)", S_HDR_KEY, None, None),
-        ("DVT (tu dong)", S_HDR_KEY, None, None),
+        ("Ngày xuất", S_HDR, None, S_DATE_IN),
+        ("Số phiếu (YXK)", S_HDR, None, S_INPUT),
+        ("Bộ phận nhận", S_HDR, None, S_INPUT),
+        ("Lý do / Diễn giải", S_HDR, "Lý do xuất", S_INPUT),
+        ("Kho xuất", S_HDR, "Kho", S_INPUT),
+        ("Mã vật tư", S_HDR, "MAT", S_INPUT),
+        ("Tên vật tư (tự động)", S_HDR_KEY, None, None),
+        ("ĐVT (tự động)", S_HDR_KEY, None, None),
         ("Lot.No", S_HDR, None, S_INPUT),
-        ("So luong xuat", S_HDR, None, S_NUM_IN),
-        ("Don hang / Ma hang", S_HDR, None, S_INPUT),
-        ("Ma mau", S_HDR, None, S_INPUT),
-        ("Lenh SX / WO", S_HDR, None, S_INPUT),
-        ("Nguoi xuat", S_HDR, None, S_INPUT),
-        ("Khoa Lo (tu dong)", S_HDR_KEY, None, None),
+        ("Số lượng xuất", S_HDR, None, S_NUM_IN),
+        ("Đơn hàng / Mã hàng", S_HDR, None, S_INPUT),
+        ("Mã màu", S_HDR, None, S_INPUT),
+        ("Lệnh SX / WO", S_HDR, None, S_INPUT),
+        ("Người xuất", S_HDR, None, S_INPUT),
+        ("Khóa Lô (tự động)", S_HDR_KEY, None, None),
     ]
-    title(xk, "03. PHIEU XUAT KHO / CAP SAN XUAT (theo Lot.No)", "Moi dong = 1 dong vat tu tren phieu xuat. Xuat dung Lot.No da nhap.", len(xk_cols))
+    title(xk, "03. PHIẾU XUẤT KHO / CẤP SẢN XUẤT (theo Lot.No)", "Mỗi dòng = 1 dòng vật tư trên phiếu xuất. Xuất đúng Lot.No đã nhập.", len(xk_cols))
     headers(xk, [(t, s) for (t, s, _, _) in xk_cols])
     for ci, (_, _, vlist, instyle) in enumerate(xk_cols, start=1):
-        xk.cols.append((ci, ci, 18 if ci != 7 else 34))
+        xk.cols.append((ci, ci, 18 if ci != 7 else 36))
         for r in range(XK1, XK2 + 1):
             if ci == 7:
                 xk.set(r, ci, C(S_DATA, formula=f"IFERROR(VLOOKUP($F{r},'01_DanhMucVatTu'!$A:$B,2,FALSE),\"\")"))
@@ -506,21 +514,21 @@ def build():
     xk.freeze = (2, 3)
     xk.autofilter = f"A3:{col_letter(len(xk_cols))}{XK2}"
 
-    # === 04_TonKho_Lot (1:1 voi 02_NhapKho) ===
+    # === 04_TonKho_Lot (1:1 với 02_NhapKho) ===
     tk = Sheet("04_TonKho_Lot")
     tk_hdr = [
-        ("Ma vat tu", S_HDR_KEY), ("Ten vat tu", S_HDR_KEY), ("DVT", S_HDR_KEY),
-        ("Lot.No", S_HDR_KEY), ("HSD", S_HDR_KEY), ("Khoa Lo", S_HDR_KEY),
-        ("Dong dau Lo", S_HDR_KEY), ("Tong nhap (Lo)", S_HDR_KEY),
-        ("Tong xuat (Lo)", S_HDR_KEY), ("Ton theo Lo", S_HDR_KEY),
-        ("So ngay toi HSD", S_HDR_KEY), ("Trang thai HSD", S_HDR_KEY),
-        ("Canh bao", S_HDR_KEY),
+        ("Mã vật tư", S_HDR_KEY), ("Tên vật tư", S_HDR_KEY), ("ĐVT", S_HDR_KEY),
+        ("Lot.No", S_HDR_KEY), ("HSD", S_HDR_KEY), ("Khóa Lô", S_HDR_KEY),
+        ("Dòng đầu Lô", S_HDR_KEY), ("Tổng nhập (Lô)", S_HDR_KEY),
+        ("Tổng xuất (Lô)", S_HDR_KEY), ("Tồn theo Lô", S_HDR_KEY),
+        ("Số ngày tới HSD", S_HDR_KEY), ("Trạng thái HSD", S_HDR_KEY),
+        ("Cảnh báo", S_HDR_KEY),
     ]
-    title(tk, "04. TON KHO CHI TIET THEO LOT.NO + HAN SU DUNG", "Tu dong tu 02_NhapKho & 03_XuatKho. 'Ton theo Lo' chi tinh o dong dau cua moi Lot (tranh trung).", len(tk_hdr))
+    title(tk, "04. TỒN KHO CHI TIẾT THEO LOT.NO + HẠN SỬ DỤNG", "Tự động từ 02_NhapKho & 03_XuatKho. 'Tồn theo Lô' chỉ tính ở dòng đầu của mỗi Lô (tránh trùng).", len(tk_hdr))
     headers(tk, tk_hdr)
-    status_f = ('IF($E{r}=\"\",\"\",IF($E{r}<TODAY(),\"Da het han\",'
-                'IF($E{r}<=TODAY()+30,\"Sap het han (<=30N)\",'
-                'IF($E{r}<=TODAY()+90,\"Canh bao (<=90N)\",\"Con han\"))))')
+    status_f = ('IF($E{r}="","",IF($E{r}<TODAY(),"' + ST_HET_HAN + '",'
+                'IF($E{r}<=TODAY()+30,"' + ST_SAP_HET + '",'
+                'IF($E{r}<=TODAY()+90,"' + ST_CANH_BAO + '","' + ST_CON_HAN + '"))))')
     for r in range(NK1, NK2 + 1):
         tk.set(r, 1, C(S_DATA, formula=f"IF('02_NhapKho'!$C{r}=\"\",\"\",'02_NhapKho'!$C{r})"))
         tk.set(r, 2, C(S_DATA, formula=f"IF('02_NhapKho'!$C{r}=\"\",\"\",'02_NhapKho'!$D{r})"))
@@ -535,27 +543,26 @@ def build():
         tk.set(r, 11, C(S_INT, formula=f"IF($E{r}=\"\",\"\",$E{r}-TODAY())"))
         tk.set(r, 12, C(S_DATA, formula=status_f.format(r=r)))
         tk.set(r, 13, C(S_WARN, formula=(
-            f"IF($G{r}<>\"x\",\"\",IF($J{r}<0,\"TON AM - kiem tra\","
-            f"IF(AND($J{r}>0,$E{r}<TODAY()),\"Con ton nhung da het han\",\"\")))")))
-    widths = [16, 34, 8, 20, 12, 26, 10, 14, 14, 14, 12, 18, 22]
+            f"IF($G{r}<>\"x\",\"\",IF($J{r}<0,\"{ST_TON_AM}\","
+            f"IF(AND($J{r}>0,$E{r}<TODAY()),\"{ST_CON_TON_HET_HAN}\",\"\")))")))
+    widths = [16, 36, 8, 20, 12, 26, 10, 14, 14, 14, 12, 20, 24]
     for ci, w in enumerate(widths, start=1):
         tk.cols.append((ci, ci, w))
     tk.freeze = (0, 3)
     tk.autofilter = f"A3:{col_letter(len(tk_hdr))}{NK2}"
 
-    # === 05_BaoCao_XNT_Lot (1:1 voi 02_NhapKho) ===
+    # === 05_BaoCao_XNT_Lot (1:1 với 02_NhapKho) ===
     b5 = Sheet("05_BaoCao_XNT_Lot")
     b5_hdr = [
-        ("Ma vat tu", S_HDR_KEY), ("Ten vat tu", S_HDR_KEY), ("DVT", S_HDR_KEY),
-        ("Lot.No", S_HDR_KEY), ("HSD", S_HDR_KEY), ("Khoa Lo", S_HDR_KEY),
-        ("Dong dau Lo", S_HDR_KEY), ("Ton dau ky", S_HDR_KEY), ("Nhap trong ky", S_HDR_KEY),
-        ("Xuat trong ky", S_HDR_KEY), ("Ton cuoi ky", S_HDR_KEY), ("Trang thai HSD", S_HDR_KEY),
+        ("Mã vật tư", S_HDR_KEY), ("Tên vật tư", S_HDR_KEY), ("ĐVT", S_HDR_KEY),
+        ("Lot.No", S_HDR_KEY), ("HSD", S_HDR_KEY), ("Khóa Lô", S_HDR_KEY),
+        ("Dòng đầu Lô", S_HDR_KEY), ("Tồn đầu kỳ", S_HDR_KEY), ("Nhập trong kỳ", S_HDR_KEY),
+        ("Xuất trong kỳ", S_HDR_KEY), ("Tồn cuối kỳ", S_HDR_KEY), ("Trạng thái HSD", S_HDR_KEY),
     ]
-    title(b5, "05. BAO CAO NHAP - XUAT - TON THEO LOT (trong ky)",
-          "Ky lay tu 00_HuongDan (Tu ngay/Den ngay). Chi dong dau moi Lot co so lieu.", len(b5_hdr))
+    title(b5, "05. BÁO CÁO NHẬP - XUẤT - TỒN THEO LOT (trong kỳ)",
+          "Kỳ lấy từ 00_HuongDan (Từ ngày / Đến ngày). Chỉ dòng đầu mỗi Lô có số liệu.", len(b5_hdr))
     headers(b5, b5_hdr)
     for r in range(NK1, NK2 + 1):
-        first = f"'02_NhapKho'!$N{r}=\"x\""
         b5.set(r, 1, C(S_DATA, formula=f"IF('02_NhapKho'!$C{r}=\"\",\"\",'02_NhapKho'!$C{r})"))
         b5.set(r, 2, C(S_DATA, formula=f"IF('02_NhapKho'!$C{r}=\"\",\"\",'02_NhapKho'!$D{r})"))
         b5.set(r, 3, C(S_DATA, formula=f"IF('02_NhapKho'!$C{r}=\"\",\"\",'02_NhapKho'!$E{r})"))
@@ -563,7 +570,6 @@ def build():
         b5.set(r, 5, C(S_DATE, formula=f"IF('02_NhapKho'!$H{r}=\"\",\"\",'02_NhapKho'!$H{r})"))
         b5.set(r, 6, C(S_DATA, formula=f"IF('02_NhapKho'!$M{r}=\"\",\"\",'02_NhapKho'!$M{r})"))
         b5.set(r, 7, C(S_DATA, formula=f"IF('02_NhapKho'!$M{r}=\"\",\"\",'02_NhapKho'!$N{r})"))
-        # ton dau ky = nhap truoc from - xuat truoc from
         b5.set(r, 8, C(S_NUM, formula=(
             f"IF($G{r}<>\"x\",\"\","
             f"SUMIFS('02_NhapKho'!$I:$I,'02_NhapKho'!$M:$M,$F{r},'02_NhapKho'!$A:$A,\"<\"&{PFROM})"
@@ -576,20 +582,20 @@ def build():
             f"SUMIFS('03_XuatKho'!$J:$J,'03_XuatKho'!$O:$O,$F{r},'03_XuatKho'!$A:$A,\">=\"&{PFROM},'03_XuatKho'!$A:$A,\"<=\"&{PTO}))")))
         b5.set(r, 11, C(S_NUM, formula=f"IF($G{r}<>\"x\",\"\",$H{r}+$I{r}-$J{r})"))
         b5.set(r, 12, C(S_DATA, formula=status_f.format(r=r)))
-    for ci, w in enumerate([16, 34, 8, 20, 12, 26, 10, 14, 14, 14, 14, 18], start=1):
+    for ci, w in enumerate([16, 36, 8, 20, 12, 26, 10, 14, 14, 14, 14, 20], start=1):
         b5.cols.append((ci, ci, w))
     b5.freeze = (0, 3)
     b5.autofilter = f"A3:{col_letter(len(b5_hdr))}{NK2}"
 
-    # === 06_BaoCao_XNT_VT (1:1 voi 01_DanhMucVatTu) ===
+    # === 06_BaoCao_XNT_VT (1:1 với 01_DanhMucVatTu) ===
     b6 = Sheet("06_BaoCao_XNT_VT")
     b6_hdr = [
-        ("Ma vat tu", S_HDR_KEY), ("Ten vat tu", S_HDR_KEY), ("DVT", S_HDR_KEY),
-        ("Ton dau ky", S_HDR_KEY), ("Nhap trong ky", S_HDR_KEY),
-        ("Xuat trong ky", S_HDR_KEY), ("Ton cuoi ky", S_HDR_KEY),
+        ("Mã vật tư", S_HDR_KEY), ("Tên vật tư", S_HDR_KEY), ("ĐVT", S_HDR_KEY),
+        ("Tồn đầu kỳ", S_HDR_KEY), ("Nhập trong kỳ", S_HDR_KEY),
+        ("Xuất trong kỳ", S_HDR_KEY), ("Tồn cuối kỳ", S_HDR_KEY),
     ]
-    title(b6, "06. BAO CAO NHAP - XUAT - TON THEO VAT TU (trong ky)",
-          "Tong hop theo Ma vat tu. Ky lay tu 00_HuongDan.", len(b6_hdr))
+    title(b6, "06. BÁO CÁO NHẬP - XUẤT - TỒN THEO VẬT TƯ (trong kỳ)",
+          "Tổng hợp theo Mã vật tư. Kỳ lấy từ 00_HuongDan.", len(b6_hdr))
     headers(b6, b6_hdr)
     for r in range(DM1, DM2 + 1):
         b6.set(r, 1, C(S_DATA, formula=f"IF('01_DanhMucVatTu'!$A{r}=\"\",\"\",'01_DanhMucVatTu'!$A{r})"))
@@ -606,32 +612,35 @@ def build():
             f"IF($A{r}=\"\",\"\","
             f"SUMIFS('03_XuatKho'!$J:$J,'03_XuatKho'!$F:$F,$A{r},'03_XuatKho'!$A:$A,\">=\"&{PFROM},'03_XuatKho'!$A:$A,\"<=\"&{PTO}))")))
         b6.set(r, 7, C(S_NUM, formula=f"IF($A{r}=\"\",\"\",$D{r}+$E{r}-$F{r})"))
-    for ci, w in enumerate([16, 38, 8, 16, 16, 16, 16], start=1):
+    for ci, w in enumerate([16, 40, 8, 16, 16, 16, 16], start=1):
         b6.cols.append((ci, ci, w))
     b6.freeze = (0, 3)
     b6.autofilter = f"A3:{col_letter(len(b6_hdr))}{DM2}"
 
-    # === 07_XuatFEFO (1:1 voi 02_NhapKho) ===
+    # === 07_XuatFEFO (1:1 với 02_NhapKho) ===
     fe = Sheet("07_XuatFEFO")
-    fe.set(1, 1, C(S_TITLE, "07. GOI Y XUAT KHO THEO FEFO (Het han truoc - Xuat truoc) theo Lot.No"))
+    fe.set(1, 1, C(S_TITLE, "07. GỢI Ý XUẤT KHO THEO FEFO (Hết hạn trước - Xuất trước) theo Lot.No"))
     fe.merges.append("A1:K1")
-    fe.set(2, 1, C(S_LABEL, "Chon Ma vat tu:"))
-    fe.set(2, 2, C(S_INPUT, DEMO_MAT[1][0]))  # default CAD000000003 (co 2 lot)
-    fe.set(2, 3, C(S_LABEL, "So luong can xuat:"))
+    fe.set(2, 1, C(S_LABEL, "Chọn Mã vật tư:"))
+    fe.set(2, 2, C(S_INPUT, DEMO_MAT[1][0]))  # mặc định CAD000000003 (có 2 lô)
+    fe.set(2, 3, C(S_LABEL, "Số lượng cần xuất:"))
     fe.set(2, 4, C(S_NUM_IN, number=500))
-    fe.set(2, 5, C(S_NOTE, "He thong goi y lay tu Lot co HSD som nhat truoc. Cot 'SL de xuat xuat' = phan bo theo FEFO."))
+    fe.set(2, 5, C(S_NOTE, "Hệ thống gợi ý lấy từ Lô có HSD sớm nhất trước. Cột 'SL đề xuất xuất' = phân bổ theo FEFO."))
     fe.merges.append("E2:K2")
-    fe.validations.append((f"B2:B2", MATLIST))
+    fe.validations.append(("B2:B2", MATLIST))
     fe_hdr = [
-        ("Ma vat tu", S_HDR_KEY), ("Ten vat tu", S_HDR_KEY), ("Lot.No", S_HDR_KEY),
-        ("HSD", S_HDR_KEY), ("Ton Lo hien tai", S_HDR_KEY), ("So ngay toi HSD", S_HDR_KEY),
-        ("Trang thai HSD", S_HDR_KEY), ("Khoa sap xep", S_HDR_KEY),
-        ("Luy ke ton truoc (FEFO)", S_HDR_KEY), ("SL de xuat xuat (FEFO)", S_HDR_KEY),
-        ("Ghi chu", S_HDR_KEY),
+        ("Mã vật tư", S_HDR_KEY), ("Tên vật tư", S_HDR_KEY), ("Lot.No", S_HDR_KEY),
+        ("HSD", S_HDR_KEY), ("Tồn Lô hiện tại", S_HDR_KEY), ("Số ngày tới HSD", S_HDR_KEY),
+        ("Trạng thái HSD", S_HDR_KEY), ("Khóa sắp xếp", S_HDR_KEY),
+        ("Lũy kế tồn trước (FEFO)", S_HDR_KEY), ("SL đề xuất xuất (FEFO)", S_HDR_KEY),
+        ("Ghi chú", S_HDR_KEY),
     ]
     headers(fe, fe_hdr, row=3)
-    CHM = "$B$2"   # chosen material
-    QTY = "$D$2"   # qty needed
+    CHM = "$B$2"   # mã vật tư đã chọn
+    QTY = "$D$2"   # số lượng cần xuất
+    fefo_status = ('IF($D{r}="","",IF($D{r}<TODAY(),"' + ST_HET_HAN + '",'
+                   'IF($D{r}<=TODAY()+30,"' + ST_SAP_HET + '",'
+                   'IF($D{r}<=TODAY()+90,"' + ST_CANH_BAO + '","' + ST_CON_HAN + '"))))')
     for r in range(NK1, NK2 + 1):
         fe.set(r, 1, C(S_DATA, formula=f"IF('04_TonKho_Lot'!$A{r}=\"\",\"\",'04_TonKho_Lot'!$A{r})"))
         fe.set(r, 2, C(S_DATA, formula=f"IF('04_TonKho_Lot'!$A{r}=\"\",\"\",'04_TonKho_Lot'!$B{r})"))
@@ -639,11 +648,7 @@ def build():
         fe.set(r, 4, C(S_DATE, formula=f"IF('04_TonKho_Lot'!$A{r}=\"\",\"\",'04_TonKho_Lot'!$E{r})"))
         fe.set(r, 5, C(S_NUM, formula=f"IF('04_TonKho_Lot'!$A{r}=\"\",\"\",'04_TonKho_Lot'!$J{r})"))
         fe.set(r, 6, C(S_INT, formula=f"IF($D{r}=\"\",\"\",$D{r}-TODAY())"))
-        fe.set(r, 7, C(S_DATA, formula=(
-            'IF($D{r}=\"\",\"\",IF($D{r}<TODAY(),\"Da het han\",'
-            'IF($D{r}<=TODAY()+30,\"Sap het han (<=30N)\",'
-            'IF($D{r}<=TODAY()+90,\"Canh bao (<=90N)\",\"Con han\"))))').format(r=r)))
-        # sort key only for chosen material with ton>0
+        fe.set(r, 7, C(S_DATA, formula=fefo_status.format(r=r)))
         fe.set(r, 8, C(S_NUM, formula=(
             f"IF(AND($A{r}={CHM},$E{r}>0,$D{r}<>\"\"),$D{r}+ROW()/100000,\"\")")))
         fe.set(r, 9, C(S_NUM, formula=(
@@ -651,17 +656,16 @@ def build():
         fe.set(r, 10, C(S_NUM, formula=(
             f"IF($H{r}=\"\",\"\",MAX(0,MIN($E{r},{QTY}-$I{r})))")))
         fe.set(r, 11, C(S_WARN, formula=(
-            f"IF($H{r}=\"\",\"\",IF(AND($J{r}>0,$D{r}<TODAY()),\"Lo da het han - can xu ly\",\"\"))")))
-    for ci, w in enumerate([16, 32, 20, 12, 14, 12, 18, 16, 18, 18, 22], start=1):
+            f"IF($H{r}=\"\",\"\",IF(AND($J{r}>0,$D{r}<TODAY()),\"Lô đã hết hạn - cần xử lý\",\"\"))")))
+    for ci, w in enumerate([16, 34, 20, 12, 14, 14, 20, 16, 20, 20, 24], start=1):
         fe.cols.append((ci, ci, w))
     fe.freeze = (0, 3)
     fe.autofilter = f"A3:{col_letter(len(fe_hdr))}{NK2}"
 
     # === 08_Dashboard ===
     db = Sheet("08_Dashboard")
-    db.cols = [(1, 1, 52), (2, 2, 16), (3, 3, 58)]
-    title(db, "08. DASHBOARD - CANH BAO KHO", "Tong hop tu 04_TonKho_Lot va 01_DanhMucVatTu. Cap nhat theo ngay he thong (TODAY).", 3)
-    tkA = f"'04_TonKho_Lot'!$A${NK1}:$A${NK2}"
+    db.cols = [(1, 1, 54), (2, 2, 16), (3, 3, 60)]
+    title(db, "08. DASHBOARD - CẢNH BÁO KHO", "Tổng hợp từ 04_TonKho_Lot và 01_DanhMucVatTu. Cập nhật theo ngày hệ thống (TODAY).", 3)
     tkG = f"'04_TonKho_Lot'!$G${NK1}:$G${NK2}"
     tkJ = f"'04_TonKho_Lot'!$J${NK1}:$J${NK2}"
     tkL = f"'04_TonKho_Lot'!$L${NK1}:$L${NK2}"
@@ -674,27 +678,26 @@ def build():
             db.set(r, 3, C(S_NOTE, note))
 
     def sec(r, t):
-        db.set(r, 1, C(S_HDR, t)); db.set(r, 2, C(S_HDR, "Gia tri")); db.set(r, 3, C(S_HDR, "Ghi chu"))
+        db.set(r, 1, C(S_HDR, t)); db.set(r, 2, C(S_HDR, "Giá trị")); db.set(r, 3, C(S_HDR, "Ghi chú"))
 
     r = 4
-    sec(r, "TONG QUAN"); r += 1
-    krow(r, "Tong so vat tu khai bao", f"COUNTIF('01_DanhMucVatTu'!$A${DM1}:$A${DM2},\"?*\")"); r += 1
-    krow(r, "Tong so Lot dang theo doi", f"COUNTIF({tkG},\"x\")", "Dem dong dau moi Lot"); r += 1
-    krow(r, "So Lot con ton > 0", f"COUNTIFS({tkG},\"x\",{tkJ},\">0\")"); r += 1
-    krow(r, "Tong ton (tat ca Lot)", f"ROUND(SUM({tkJ}),2)"); r += 1
+    sec(r, "TỔNG QUAN"); r += 1
+    krow(r, "Tổng số vật tư khai báo", f"COUNTIF('01_DanhMucVatTu'!$A${DM1}:$A${DM2},\"?*\")"); r += 1
+    krow(r, "Tổng số Lô đang theo dõi", f"COUNTIF({tkG},\"x\")", "Đếm dòng đầu mỗi Lô"); r += 1
+    krow(r, "Số Lô còn tồn > 0", f"COUNTIFS({tkG},\"x\",{tkJ},\">0\")"); r += 1
+    krow(r, "Tổng tồn (tất cả Lô)", f"ROUND(SUM({tkJ}),2)"); r += 1
     r += 1
-    sec(r, "CANH BAO HAN SU DUNG (con ton > 0)"); r += 1
-    krow(r, "So Lot DA HET HAN", f"COUNTIFS({tkL},\"Da het han\",{tkJ},\">0\")", "Can xu ly/huy"); r += 1
-    krow(r, "So Lot SAP HET HAN (<=30 ngay)", f"COUNTIFS({tkL},\"Sap het han (<=30N)\",{tkJ},\">0\")", "Uu tien xuat truoc"); r += 1
-    krow(r, "So Lot CANH BAO (<=90 ngay)", f"COUNTIFS({tkL},\"Canh bao (<=90N)\",{tkJ},\">0\")"); r += 1
+    sec(r, "CẢNH BÁO HẠN SỬ DỤNG (còn tồn > 0)"); r += 1
+    krow(r, "Số Lô ĐÃ HẾT HẠN", f"COUNTIFS({tkL},\"{ST_HET_HAN}\",{tkJ},\">0\")", "Cần xử lý / hủy"); r += 1
+    krow(r, "Số Lô SẮP HẾT HẠN (≤30 ngày)", f"COUNTIFS({tkL},\"{ST_SAP_HET}\",{tkJ},\">0\")", "Ưu tiên xuất trước"); r += 1
+    krow(r, "Số Lô CẢNH BÁO (≤90 ngày)", f"COUNTIFS({tkL},\"{ST_CANH_BAO}\",{tkJ},\">0\")"); r += 1
     r += 1
-    sec(r, "CANH BAO TON KHO"); r += 1
-    krow(r, "So vat tu DUOI dinh muc", f"COUNTIF('01_DanhMucVatTu'!$I${DM1}:$I${DM2},\"Duoi dinh muc\")", "So sanh ton hien tai vs ton toi thieu"); r += 1
-    krow(r, "So Lot bi TON AM (sai nhap/xuat)", f"COUNTIF({tkM},\"TON AM - kiem tra\")", "Kiem tra lai phieu nhap/xuat"); r += 1
-    krow(r, "So Lot con ton nhung DA HET HAN", f"COUNTIF({tkM},\"Con ton nhung da het han\")"); r += 1
+    sec(r, "CẢNH BÁO TỒN KHO"); r += 1
+    krow(r, "Số vật tư DƯỚI định mức", f"COUNTIF('01_DanhMucVatTu'!$I${DM1}:$I${DM2},\"{ST_DUOI_DM}\")", "So sánh tồn hiện tại với tồn tối thiểu"); r += 1
+    krow(r, "Số Lô bị TỒN ÂM (sai nhập/xuất)", f"COUNTIF({tkM},\"{ST_TON_AM}\")", "Kiểm tra lại phiếu nhập / xuất"); r += 1
+    krow(r, "Số Lô còn tồn nhưng ĐÃ HẾT HẠN", f"COUNTIF({tkM},\"{ST_CON_TON_HET_HAN}\")"); r += 1
 
-    sheets = [hd, dm, nk, xk, tk, b5, b6, fe, db, dl]
-    return sheets
+    return [hd, dm, nk, xk, tk, b5, b6, fe, db, dl]
 
 
 # ---------------------------------------------------------------------------
@@ -753,7 +756,7 @@ def write_xlsx(path, sheets):
         '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
         'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" '
         'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
-        '<dc:title>Theo doi Xuat-Nhap-Ton kho theo Lot.No va HSD</dc:title>'
+        '<dc:title>Theo dõi Xuất-Nhập-Tồn kho theo Lot.No và HSD</dc:title>'
         '<dc:creator>Kiro</dc:creator>'
         f'<dcterms:created xsi:type="dcterms:W3CDTF">{now}</dcterms:created>'
         f'<dcterms:modified xsi:type="dcterms:W3CDTF">{now}</dcterms:modified>'
@@ -781,4 +784,4 @@ if __name__ == "__main__":
     import sys
     out = sys.argv[1] if len(sys.argv) > 1 else "Theo_Doi_Xuat_Nhap_Ton_Lot.xlsx"
     write_xlsx(out, build())
-    print(f"Da tao {out}")
+    print(f"Đã tạo {out}")
