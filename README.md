@@ -77,3 +77,50 @@ python tools/build_template.py Chemical_InOut_Tracking_Template.xlsx
 
 Edit field lists, dropdowns, sheets or KPI formulas in
 [`tools/build_template.py`](./tools/build_template.py) and re-run to rebuild.
+
+
+---
+
+# File theo dõi Xuất–Nhập–Tồn theo Lot.No & Hạn sử dụng (tiếng Việt)
+
+> **File:** [`Theo_Doi_Xuat_Nhap_Ton_Lot.xlsx`](./Theo_Doi_Xuat_Nhap_Ton_Lot.xlsx)
+> Mở được trên Excel 2016+ và LibreOffice Calc. Không dùng macro.
+> Sinh ra từ script [`tools/build_lot_tracking.py`](./tools/build_lot_tracking.py).
+
+File này theo dõi **xuyên suốt: Nhập kho → Xuất kho / Sản xuất → Tồn kho**, ra
+**báo cáo Nhập–Xuất–Tồn chi tiết theo từng Lot.No và Hạn sử dụng (HSD)**, và
+**gợi ý xuất kho theo FEFO** (hết hạn trước – xuất trước) theo Lot.No. Cấu trúc
+phiếu xuất bám theo mẫu *Lệnh xuất kho đơn hàng* (YXK) có cột Lot.No.
+
+## Các sheet
+
+| Sheet | Nội dung |
+|------|----------|
+| **00_HuongDan** | Hướng dẫn nhanh, khai báo **Kỳ báo cáo** (Từ ngày / Đến ngày) dùng cho báo cáo 05 & 06, và chú giải màu. |
+| **01_DanhMucVatTu** | Danh mục vật tư/hóa chất. Mã vật tư là khóa duy nhất. Có **Tồn hiện tại** (tự tổng từ các Lot) và cảnh báo dưới định mức. |
+| **02_NhapKho** | Phiếu nhập kho theo **Lot.No + HSD + NSX**. Tự sinh *Khóa Lô* (Mã + Lot.No) và đánh dấu *dòng đầu của Lô*. |
+| **03_XuatKho** | Phiếu xuất kho / cấp sản xuất theo **Lot.No** (theo mẫu PXK: bộ phận nhận, lý do, kho, đơn hàng, mã màu, lệnh SX). |
+| **04_TonKho_Lot** | **Tồn kho chi tiết theo từng Lot.No + HSD**: tổng nhập, tổng xuất, tồn theo Lô, số ngày tới HSD, trạng thái HSD (Còn hạn / Cảnh báo ≤90N / Sắp hết hạn ≤30N / Đã hết hạn), cảnh báo tồn âm. |
+| **05_BaoCao_XNT_Lot** | **Báo cáo Nhập–Xuất–Tồn theo Lot trong kỳ**: Tồn đầu kỳ / Nhập trong kỳ / Xuất trong kỳ / Tồn cuối kỳ. |
+| **06_BaoCao_XNT_VT** | Báo cáo Nhập–Xuất–Tồn tổng hợp theo từng vật tư trong kỳ. |
+| **07_XuatFEFO** | **Gợi ý xuất kho theo FEFO**: chọn Mã vật tư + số lượng cần xuất → hệ thống phân bổ lấy từ Lot có HSD sớm nhất trước (cột *SL đề xuất xuất*). |
+| **08_Dashboard** | Cảnh báo: số Lot đã/sắp hết hạn còn tồn, vật tư dưới định mức, Lot bị tồn âm. |
+| **09_DanhMuc** | Danh sách chọn (ĐVT, nhóm, kho, lý do xuất) cho dropdown. Không xóa. |
+
+## Cách dùng nhanh
+
+1. Khai báo vật tư ở **01_DanhMucVatTu** (Mã vật tư duy nhất).
+2. Mỗi lần nhập: thêm 1 dòng ở **02_NhapKho** (chọn Mã, nhập Lot.No, HSD, NSX, số lượng). Tên vật tư/ĐVT tự điền.
+3. Mỗi lần xuất/cấp SX: thêm 1 dòng ở **03_XuatKho** theo đúng Lot.No đã nhập.
+4. Xem tồn theo Lot ở **04_TonKho_Lot**; báo cáo kỳ ở **05/06** (đặt Từ ngày/Đến ngày tại **00_HuongDan**).
+5. Cần xuất theo HSD: vào **07_XuatFEFO**, chọn Mã + số lượng → đọc cột *SL đề xuất xuất* theo từng Lot.
+6. Theo dõi cảnh báo tổng hợp ở **08_Dashboard**.
+
+> Ô **màu vàng** là ô nhập liệu; ô không màu là kết quả công thức (không sửa).
+> File đã có sẵn dữ liệu mẫu lấy từ phiếu YXK để minh họa; có thể xóa và nhập dữ liệu thật.
+
+## Tạo lại file
+
+```bash
+python tools/build_lot_tracking.py Theo_Doi_Xuat_Nhap_Ton_Lot.xlsx
+```
